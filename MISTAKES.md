@@ -13,3 +13,10 @@
 - Symptom: `ruby -ryaml` → "mapping values are not allowed in this context"; GitHub can't load the workflow, so the bot never runs.
 - Cause: `: ` inside an unquoted YAML value starts a new mapping.
 - Rule: put shell commands in a `run: |` block, and parse the file before every push: `ruby -ryaml -e 'YAML.load_file(".github/workflows/check.yml")'`.
+
+## Vercel project created as "Other", first deploy failed
+- When: first deploy, 9 Dec 2026.
+- Did: ran `vercel project add drop` (no code seen yet), then `vercel link --project drop`.
+- Symptom: `vercel deploy --prod` → `No Output Directory named "public" found after the Build completed.`
+- Cause: a project created empty gets the "Other" framework preset; linking later doesn't re-detect Next.js.
+- Rule: `vercel.json` pins `"framework": "nextjs"`. For a new project, run `vercel link --yes` from the code folder so Vercel detects the framework itself.
