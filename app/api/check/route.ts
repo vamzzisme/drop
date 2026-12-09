@@ -1,0 +1,16 @@
+import { runCheck } from "@/lib/bot";
+
+export const maxDuration = 60;
+
+// Called every 15 minutes by .github/workflows/check.yml with the shared secret.
+export async function GET(req: Request) {
+  const secret = process.env.CHECK_SECRET;
+  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`)
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  try {
+    return Response.json(await runCheck(new URL(req.url).origin));
+  } catch (e) {
+    console.error(e);
+    return Response.json({ error: String(e) }, { status: 500 });
+  }
+}

@@ -1,0 +1,14 @@
+# Runs the release bot every 15 minutes. Vercel's free plan only allows daily cron jobs,
+# so GitHub Actions does the scheduling and calls the app's /api/check route.
+# Repo secrets needed: APP_URL (e.g. https://drop.vercel.app) and CHECK_SECRET (same value as on Vercel).
+name: Release bot
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl --fail-with-body -sS -H "Authorization: Bearer ${{ secrets.CHECK_SECRET }}" "${{ secrets.APP_URL }}/api/check"

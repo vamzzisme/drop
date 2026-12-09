@@ -1,34 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Drop
 
-## Getting Started
+A small tool for an AI film and music studio: from idea to release post.
 
-First, run the development server:
+1. **Idea machine.** Type a song or film topic. Gemini writes 5 YouTube titles, a description, hashtags and a one-line hook. Every answer is checked against YouTube's limits before you see it (titles ≤ 100 characters, 3–15 hashtags, valid JSON); a bad answer is retried once with the errors fed back, then reported.
+2. **Release page.** One click turns that copy plus a YouTube link into a page at `/r/<videoId>`: cover, player, credits, streaming links, and a share preview that looks right when pasted into Discord or X.
+3. **Release bot.** Every 15 minutes it reads a YouTube channel's public feed. Each new upload gets AI copy (credits pulled from the real description, never invented), its own release page, and a Discord post linking to it.
+
+Live: _add link_ · Demo video: _add link_
+
+## Run it locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then paste a free Gemini key from https://aistudio.google.com
+npm run dev                  # http://localhost:3000
+npm test                     # the output checks
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Only `GEMINI_API_KEY` is needed locally. Without Upstash, data lives in memory until the server restarts; without a Discord webhook, the bot skips the post and logs it.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy
 
-## Learn More
+1. Import the repo on Vercel. Add Upstash Redis from the Vercel Marketplace (it sets `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`).
+2. Set `GEMINI_API_KEY`, `DISCORD_WEBHOOK_URL`, `CHECK_SECRET` and optionally `YT_CHANNEL_ID` (defaults to T-Series).
+3. In the GitHub repo, add secrets `APP_URL` (your Vercel URL) and `CHECK_SECRET` (same value). The workflow in `.github/workflows/check.yml` then calls `/api/check` every 15 minutes.
 
-To learn more about Next.js, take a look at the following resources:
+The first bot run only records the videos already in the feed, so it doesn't post 15 old uploads at once. The **Replay latest upload** button re-runs the bot on the newest video for demos (once per 2 minutes for everyone).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How it's built
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Part | Choice | Why |
+|---|---|---|
+| App | Next.js 16 on Vercel | one repo, one deploy |
+| AI | Gemini (`gemini-4-hydrogen`, free tier) via `@google/genai`, JSON Schema output | free; the schema fixes the shape |
+| Checks | Zod, same schema | Gemini ignores `maxLength`, so limits are checked on our side |
+| Storage | Upstash Redis | release pages, "already posted" IDs, rate limits |
+| New uploads | `youtube.com/feeds/videos.xml?channel_id=…` | public, no API key, no quota |
+| Schedule | GitHub Actions cron | Vercel's free plan only runs cron jobs once a day |
+| Posting | Discord webhook | no bot account or OAuth |
 
-## Deploy on Vercel
+The public routes are rate-limited (10 generations per IP per hour; replay once per 2 minutes) so the open link can't use up the free AI quota.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Files
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+app/page.tsx               home: Idea machine + bot status
+app/idea-machine.tsx       the form, results and "Make it a release page"
+app/r/[id]/page.tsx        release page + share metadata
+app/api/generate|release|check|replay/route.ts
+lib/ai.ts                  Gemini call, check, retry once
+lib/schema.ts              Zod schemas (also sent to Gemini as JSON Schema)
+lib/bot.ts                 feed → copy → page → Discord
+lib/store.ts               Redis, or memory for local dev
+lib/youtube.ts             feed reader
+```
+
+## What I'd add next
+
+- Telegram and X posting from the same bot run.
+- Title A/B ideas scored against the channel's own past titles (YouTube Data API).
+- A page per artist listing all their releases.
