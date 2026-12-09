@@ -10,5 +10,11 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      CHECK_SECRET: ${{ secrets.CHECK_SECRET }}
     steps:
-      - run: curl --fail-with-body -sS -H "Authorization: Bearer ${{ secrets.CHECK_SECRET }}" "${{ secrets.APP_URL }}/api/check"
+      # Skips (green, no failure emails) until both secrets are set.
+      - if: env.APP_URL != '' && env.CHECK_SECRET != ''
+        run: |
+          curl --fail-with-body -sS -H "Authorization: Bearer $CHECK_SECRET" "$APP_URL/api/check"
