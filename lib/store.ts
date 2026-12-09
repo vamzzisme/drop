@@ -6,7 +6,8 @@ import type { Release } from "./schema";
 type Mem = { kv: Map<string, unknown>; sets: Map<string, Set<string>>; lists: Map<string, string[]>; hits: Map<string, { n: number; until: number }> };
 const g = globalThis as unknown as { __mem?: Mem };
 const mem = (g.__mem ??= { kv: new Map(), sets: new Map(), lists: new Map(), hits: new Map() });
-const redis = process.env.UPSTASH_REDIS_REST_URL ? Redis.fromEnv() : null;
+// Vercel's Upstash integration sets KV_REST_API_*; Redis.fromEnv() reads either name.
+const redis = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL ? Redis.fromEnv() : null;
 
 export async function saveRelease(r: Release) {
   if (redis) {

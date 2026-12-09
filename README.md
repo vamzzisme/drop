@@ -21,7 +21,7 @@ Only `GEMINI_API_KEY` is needed locally. Without Upstash, data lives in memory u
 
 ## Deploy
 
-1. Import the repo on Vercel. Add Upstash Redis from the Vercel Marketplace (it sets `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`).
+1. Import the repo on Vercel. Add Upstash Redis from the Vercel Marketplace (it sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`; the `UPSTASH_REDIS_REST_*` names work too).
 2. Set `GEMINI_API_KEY`, `DISCORD_WEBHOOK_URL`, `CHECK_SECRET` and optionally `YT_CHANNEL_ID` (defaults to T-Series).
 3. In the GitHub repo, add secrets `APP_URL` (your Vercel URL) and `CHECK_SECRET` (same value). The workflow in `.github/workflows/check.yml` then calls `/api/check` every 15 minutes.
 
