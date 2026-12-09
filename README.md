@@ -6,7 +6,7 @@ A small tool for an AI film and music studio: from idea to release post.
 2. **Release page.** One click turns that copy plus a YouTube link into a page at `/r/<videoId>`: cover, player, credits, streaming links, and a share preview that looks right when pasted into Discord or X.
 3. **Release bot.** Every 15 minutes it reads a YouTube channel's public feed. Each new upload gets AI copy (credits pulled from the real description, never invented), its own release page, and a Discord post linking to it.
 
-Live: _add link_ · Demo video: _add link_
+**Live: https://drop-hazel-kappa.vercel.app** · Demo video: _add link_
 
 ## Run it locally
 
