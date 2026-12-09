@@ -20,3 +20,10 @@
 - Symptom: `vercel deploy --prod` → `No Output Directory named "public" found after the Build completed.`
 - Cause: a project created empty gets the "Other" framework preset; linking later doesn't re-detect Next.js.
 - Rule: `vercel.json` pins `"framework": "nextjs"`. For a new project, run `vercel link --yes` from the code folder so Vercel detects the framework itself.
+
+## Assumed Upstash env var names
+- When: `lib/store.ts`, after adding Upstash through the Vercel Marketplace (9 Dec 2026).
+- Did: decided "Redis or memory?" with `process.env.UPSTASH_REDIS_REST_URL` only.
+- Symptom: none visible, which is the danger: `vercel env ls` showed the integration set `KV_REST_API_URL` / `KV_REST_API_TOKEN`, so production would have kept using the per-instance memory store (pages 404 on other instances, bot state lost).
+- Cause: the Vercel integration names the vars `KV_*`; `Redis.fromEnv()` reads both names, but my guard didn't.
+- Rule: check `vercel env ls` after adding any integration, and gate on every name the library accepts.
