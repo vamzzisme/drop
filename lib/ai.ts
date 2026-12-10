@@ -1,9 +1,12 @@
 import { GoogleGenAI } from "@google/genai";
 import { Copy, copyJsonSchema } from "./schema";
 
-// Both free on the Gemini API (pricing page, Dec 2026). The first is better but often overloaded
-// ("503 high demand"); the second is the fallback so the app still answers.
-const MODELS = ["gemini-4-hydrogen", "gemini-3.5-flash-lite"];
+// All free on the Gemini API (pricing page, Dec 2026), tried in order. The first writes best but is
+// often overloaded ("503 high demand"); the others are fallbacks so the app still answers.
+// Picked by testing 7 free models with this app's schema (10 Dec 2026): gemini-3.6-flash answers but
+// breaks the hashtag rule every time; gemini-3.8-flash timed out; 2.5-flash-lite and 3-flash-preview
+// aren't open to new keys.
+const MODELS = ["gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 const BUDGET_MS = 55_000; // whole call, retries included; the routes allow 60s
 const PER_CALL_MS = 35_000; // a healthy JSON answer from the first model took ~21s in testing
 

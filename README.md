@@ -32,7 +32,7 @@ The first bot run only records the videos already in the feed, so it doesn't pos
 | Part | Choice | Why |
 |---|---|---|
 | App | Next.js 16 on Vercel | one repo, one deploy |
-| AI | Gemini (`gemini-4-hydrogen`, free tier) via `@google/genai`, JSON Schema output | free; the schema fixes the shape |
+| AI | Gemini free tier via `@google/genai`, JSON Schema output: `gemini-4-hydrogen`, falling back to `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite` | free; the free models often return "503 high demand", so each call has a timeout and the next model takes over |
 | Checks | Zod, same schema | Gemini ignores `maxLength`, so limits are checked on our side |
 | Storage | Upstash Redis | release pages, "already posted" IDs, rate limits |
 | New uploads | `youtube.com/feeds/videos.xml?channel_id=…` | public, no API key, no quota |
