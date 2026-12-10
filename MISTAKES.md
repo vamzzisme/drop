@@ -27,3 +27,17 @@
 - Symptom: none visible, which is the danger: `vercel env ls` showed the integration set `KV_REST_API_URL` / `KV_REST_API_TOKEN`, so production would have kept using the per-instance memory store (pages 404 on other instances, bot state lost).
 - Cause: the Vercel integration names the vars `KV_*`; `Redis.fromEnv()` reads both names, but my guard didn't.
 - Rule: check `vercel env ls` after adding any integration, and gate on every name the library accepts.
+
+## Assumed the GitHub Actions cron runs every 15 minutes
+- When: `.github/workflows/check.yml` (`cron: "*/15 * * * *"`), 9–10 Dec 2026.
+- Did: told the user the bot checks every 15 minutes, based on the cron line alone.
+- Symptom: `GET api.github.com/repos/vamzzisme/drop/actions/runs?event=schedule` showed 1 scheduled run in over 6 hours.
+- Cause: GitHub runs scheduled workflows best-effort; on quiet repos they are delayed or dropped.
+- Rule: count real runs before claiming a schedule works. The home page now shows "Timer last checked" (`bot:last:timer` in Redis); for a reliable 15-minute cadence use an external scheduler (e.g. Upstash QStash) calling `/api/check` with the Bearer secret.
+
+## Replay button reposted the same video to Discord
+- When: `runCheck(origin, replay=true)` in `lib/bot.ts`, called by the old `/api/replay`.
+- Did: made the demo button "forget" the newest upload so it could be posted again.
+- Symptom: every click posted the same video to Discord again, and `bot:recent` held duplicates.
+- Cause: a demo shortcut broke the bot's one rule, post each video once.
+- Rule: on-demand buttons run the exact same check as the timer (`/api/check-now`); never unmark posted videos. `saveRelease` does `lrem` before `lpush` so the recent list stays unique.

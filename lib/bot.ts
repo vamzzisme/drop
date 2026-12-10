@@ -1,6 +1,6 @@
 import { generateCopy } from "./ai";
 import type { Release } from "./schema";
-import { markPosted, postedIds, saveRelease, unmarkPosted } from "./store";
+import { markPosted, postedIds, saveRelease, setLastCheck } from "./store";
 import { fetchFeed, thumb, type FeedVideo } from "./youtube";
 
 export const CHANNEL_ID = process.env.YT_CHANNEL_ID || "UCq-Fj5jknLsUf-MWSy4_brA"; // T-Series
@@ -9,19 +9,15 @@ const PER_RUN = 3; // the rest wait for the next run, so one busy hour can't tim
 /**
  * Finds uploads the bot hasn't handled, writes copy + a release page for each, posts it to Discord.
  * The first run ever only records what's already in the feed, so it doesn't spam 15 old videos.
- * `replay` forgets the newest upload first, so the demo can show a "new" one on demand.
+ * A video is posted once: the timer and the "check now" button run this same code.
  */
-export async function runCheck(origin: string, replay = false) {
+export async function runCheck(origin: string, by: "timer" | "button") {
   const feed = await fetchFeed(CHANNEL_ID);
-  let posted = await postedIds();
+  await setLastCheck(by);
+  const posted = await postedIds();
   if (posted.size === 0) {
     await markPosted(...feed.map((v) => v.videoId));
-    posted = new Set(feed.map((v) => v.videoId));
-    if (!replay) return { seeded: feed.length, posted: [] as string[], discord: Boolean(process.env.DISCORD_WEBHOOK_URL) };
-  }
-  if (replay && feed[0]) {
-    await unmarkPosted(feed[0].videoId);
-    posted.delete(feed[0].videoId);
+    return { seeded: feed.length, posted: [] as string[], discord: Boolean(process.env.DISCORD_WEBHOOK_URL) };
   }
 
   const fresh = feed.filter((v) => !posted.has(v.videoId)).reverse().slice(0, PER_RUN); // oldest first

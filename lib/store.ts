@@ -12,11 +12,15 @@ const redis = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL 
 export async function saveRelease(r: Release) {
   if (redis) {
     await redis.set(`release:${r.id}`, r);
-    if (r.source === "bot") await redis.lpush("bot:recent", r.id).then(() => redis.ltrim("bot:recent", 0, 9));
+    if (r.source === "bot") {
+      await redis.lrem("bot:recent", 0, r.id); // a retried post must not show twice
+      await redis.lpush("bot:recent", r.id);
+      await redis.ltrim("bot:recent", 0, 9);
+    }
     return;
   }
   mem.kv.set(`release:${r.id}`, r);
-  if (r.source === "bot") mem.lists.set("bot:recent", [r.id, ...(mem.lists.get("bot:recent") ?? [])].slice(0, 10));
+  if (r.source === "bot") mem.lists.set("bot:recent", [r.id, ...(mem.lists.get("bot:recent") ?? []).filter((id: string) => id !== r.id)].slice(0, 10));
 }
 
 export async function getRelease(id: string): Promise<Release | null> {
@@ -25,8 +29,9 @@ export async function getRelease(id: string): Promise<Release | null> {
 }
 
 export async function recentBotReleases(): Promise<Release[]> {
-  const ids = redis ? await redis.lrange("bot:recent", 0, 9) : (mem.lists.get("bot:recent") ?? []);
-  return (await Promise.all(ids.map(getRelease))).filter((r): r is Release => r !== null);
+  const ids: string[] = redis ? await redis.lrange<string>("bot:recent", 0, 9) : (mem.lists.get("bot:recent") ?? []);
+  // Set: drops repeats the old replay button left in the list.
+  return (await Promise.all([...new Set(ids)].map(getRelease))).filter((r): r is Release => r !== null);
 }
 
 /** Video IDs the bot has already handled. */
@@ -42,9 +47,19 @@ export async function markPosted(...ids: string[]) {
   mem.sets.set("bot:posted", s);
 }
 
-export async function unmarkPosted(id: string) {
-  if (redis) return void (await redis.srem("bot:posted", id));
-  mem.sets.get("bot:posted")?.delete(id);
+/** When the bot last checked the channel, per trigger, so the page can show the timer is alive. */
+export async function setLastCheck(by: "timer" | "button") {
+  if (redis) return void (await redis.set(`bot:last:${by}`, Date.now()));
+  mem.kv.set(`bot:last:${by}`, Date.now());
+}
+
+/** Minutes since the last check per trigger, or null if none is recorded. */
+export async function minutesSinceChecks() {
+  const get = async (by: string) => {
+    const t = (redis ? await redis.get<number>(`bot:last:${by}`) : (mem.kv.get(`bot:last:${by}`) as number)) ?? null;
+    return t === null ? null : Math.floor((Date.now() - t) / 60_000);
+  };
+  return { timer: await get("timer"), button: await get("button") };
 }
 
 /** Fixed-window rate limit. Returns true while `key` is under `limit` hits per `windowSec`. */

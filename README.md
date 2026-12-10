@@ -2,9 +2,9 @@
 
 A small tool for an AI film and music studio: from idea to release post.
 
-1. **Idea machine.** Type a song or film topic. Gemini writes 5 YouTube titles, a description, hashtags and a one-line hook. Every answer is checked against YouTube's limits before you see it (titles ≤ 100 characters, 3–15 hashtags, valid JSON); a bad answer is retried once with the errors fed back, then reported.
+1. **Idea machine.** Type a song or film topic. Gemini writes 5 YouTube titles, a description, hashtags and a one-line hook. Every answer is checked before you see it: valid JSON, titles within YouTube's 100-character limit, a description within its 5,000-character limit, and 3–15 one-word hashtags. A bad answer is sent back once with the errors, then reported.
 2. **Release page.** One click turns that copy plus a YouTube link into a page at `/r/<videoId>`: cover, player, credits, streaming links, and a share preview that looks right when pasted into Discord or X.
-3. **Release bot.** Every 15 minutes it reads a YouTube channel's public feed. Each new upload gets AI copy (credits pulled from the real description, never invented), its own release page, and a Discord post linking to it.
+3. **Release bot.** Every 15 minutes it reads a YouTube channel's public feed. Each new upload gets AI copy (credits pulled from the real description, never invented), its own release page, and a Discord post linking to it. Each video is posted once.
 
 **Live: https://drop-hazel-kappa.vercel.app** · Demo video: _add link_
 
@@ -29,9 +29,9 @@ Only `GEMINI_API_KEY` is needed locally. Without Upstash, data lives in memory u
 
 1. Import the repo on Vercel. Add Upstash Redis from the Vercel Marketplace (it sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`; the `UPSTASH_REDIS_REST_*` names work too).
 2. Set `GEMINI_API_KEY`, `DISCORD_WEBHOOK_URL`, `CHECK_SECRET` and optionally `YT_CHANNEL_ID` (defaults to T-Series).
-3. In the GitHub repo, add secrets `APP_URL` (your Vercel URL) and `CHECK_SECRET` (same value). The workflow in `.github/workflows/check.yml` then calls `/api/check` every 15 minutes.
+3. In the GitHub repo, add secrets `APP_URL` (your Vercel URL) and `CHECK_SECRET` (same value). The workflow in `.github/workflows/check.yml` then calls `/api/check` every 15 minutes. GitHub runs schedules on a best-effort basis and can delay or skip them, so the home page shows when the timer last checked.
 
-The first bot run only records the videos already in the feed, so it doesn't post 15 old uploads at once. The **Replay latest upload** button re-runs the bot on the newest video for demos (once per 2 minutes for everyone).
+The first bot run only records the videos already in the feed, so it doesn't post 15 old uploads at once. The **Check for new uploads now** button runs the same check on demand (once per 2 minutes for everyone); a video that was already posted is never posted again.
 
 ## How it's built
 
@@ -45,7 +45,7 @@ The first bot run only records the videos already in the feed, so it doesn't pos
 | Schedule | GitHub Actions cron | Vercel's free plan only runs cron jobs once a day |
 | Posting | Discord webhook | no bot account or OAuth |
 
-The public routes are rate-limited (10 generations per IP per hour; replay once per 2 minutes) so the open link can't use up the free AI quota.
+The public routes are rate-limited (10 generations per IP per hour; check-now once per 2 minutes) so the open link can't use up the free AI quota.
 
 ## Files
 
@@ -53,7 +53,7 @@ The public routes are rate-limited (10 generations per IP per hour; replay once 
 app/page.tsx               home: Idea machine + bot status
 app/idea-machine.tsx       the form, results and "Make it a release page"
 app/r/[id]/page.tsx        release page + share metadata
-app/api/generate|release|check|replay/route.ts
+app/api/generate|release|check|check-now/route.ts
 lib/ai.ts                  Gemini call, check, retry once
 lib/schema.ts              Zod schemas (also sent to Gemini as JSON Schema)
 lib/bot.ts                 feed → copy → page → Discord

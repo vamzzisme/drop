@@ -136,7 +136,7 @@ export default function IdeaMachine() {
           </section>
 
           <form onSubmit={makePage} className="space-y-3 rounded-2xl border border-line bg-panel p-5">
-            <h3 className="font-serif text-2xl">Make it a release page</h3>
+            <h3 className="font-serif text-2xl"><span className="mr-2 text-flare">2</span>Make it a release page</h3>
             <p className="text-sm text-muted">Paste the YouTube link once it&apos;s up. The page uses the title you picked and the copy above.</p>
             <input name="videoUrl" required className={field} placeholder="YouTube link, e.g. https://youtu.be/…" aria-label="YouTube link" />
             <input name="artist" maxLength={100} className={field} placeholder="Artist or studio name" aria-label="Artist" />

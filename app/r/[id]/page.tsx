@@ -34,7 +34,10 @@ export default async function ReleasePage({ params }: PageProps<"/r/[id]">) {
       <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-ink/40 via-ink/80 to-ink" />
 
       <article className="mx-auto max-w-3xl px-5 py-12 sm:py-16">
-        <Link href="/" className="text-xs uppercase tracking-[0.3em] text-flare hover:text-paper">Drop</Link>
+        <nav className="flex items-center justify-between text-sm">
+          <Link href="/" className="text-muted hover:text-paper">← Back to Drop</Link>
+          <Link href="/#idea" className="rounded-full border border-line px-4 py-1.5 hover:border-paper">Make your own</Link>
+        </nav>
 
         <header className="mt-10 mb-8">
           <p className="mb-3 text-sm uppercase tracking-[0.2em] text-muted">{r.source === "bot" ? "New release" : "Out now"}{r.artist && ` · ${r.artist}`}</p>
@@ -85,6 +88,11 @@ export default async function ReleasePage({ params }: PageProps<"/r/[id]">) {
             </section>
           )}
         </div>
+
+        <footer className="mt-16 flex flex-wrap gap-3 border-t border-line pt-6 text-sm">
+          <Link href="/#bot" className="rounded-full border border-line px-4 py-2 hover:border-paper">More releases from the bot</Link>
+          <Link href="/#idea" className="rounded-full border border-line px-4 py-2 hover:border-paper">Make your own release page</Link>
+        </footer>
       </article>
     </main>
   );

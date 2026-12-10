@@ -4,14 +4,14 @@ import { allow } from "@/lib/store";
 
 export const maxDuration = 60;
 
-// Public demo button: re-runs the bot on the newest upload. Once per 2 minutes for everyone,
-// so the open link can't spam Discord or use up the free AI quota.
+// Public "Check for new uploads now" button: the same check the timer runs, so nothing is posted twice.
+// Once per 2 minutes for everyone, so the open link can't use up the free AI quota.
 export async function POST(req: Request) {
   if (!hasKey()) return Response.json({ error: NO_KEY }, { status: 503 });
-  if (!(await allow("replay", 1, 120)))
-    return Response.json({ error: "Someone just replayed it. Try again in 2 minutes." }, { status: 429 });
+  if (!(await allow("check-now", 1, 120)))
+    return Response.json({ error: "Someone checked in the last 2 minutes. Try again shortly." }, { status: 429 });
   try {
-    return Response.json(await runCheck(new URL(req.url).origin, true));
+    return Response.json(await runCheck(new URL(req.url).origin, "button"));
   } catch (e) {
     console.error(e);
     const busy = (e as Error).message === BUSY;

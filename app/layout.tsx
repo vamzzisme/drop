@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable}`}>
+    <html lang="en" className={`scroll-smooth ${sans.variable} ${serif.variable}`}>
       <body>{children}</body>
     </html>
   );
