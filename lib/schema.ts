@@ -25,7 +25,8 @@ export const Release = z.object({
   about: z.string().max(5000),
   hashtags: z.array(z.string()).max(15),
   credits: z.array(z.object({ role: z.string(), name: z.string() })).max(20),
-  links: z.array(z.object({ label: z.string(), url: z.url() })).max(10),
+  // http(s) only: these render as buttons, and z.url() alone accepts javascript: and data: links.
+  links: z.array(z.object({ label: z.string(), url: z.url({ protocol: /^https?$/ }) })).max(10),
   source: z.enum(["bot", "manual"]),
   createdAt: z.number(),
 });

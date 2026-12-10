@@ -1,7 +1,7 @@
 // Run: npm test. Proves the app rejects AI output that breaks YouTube's limits.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Copy, videoIdFrom } from "./schema.ts";
+import { Copy, Release, videoIdFrom } from "./schema.ts";
 
 const good = {
   titles: ["Monsoon Letters | Lo-fi Telugu Love Song", "b", "c", "d", "e"],
@@ -41,4 +41,11 @@ test("reads video IDs from every YouTube link shape", () => {
     "Cf0EYuSHFNY",
   ]) assert.equal(videoIdFrom(url), "Cf0EYuSHFNY", url);
   assert.equal(videoIdFrom("https://example.com/not-a-video"), null);
+});
+
+test("release links must be http(s)", () => {
+  const page = { id: "Cf0EYuSHFNY", videoId: "Cf0EYuSHFNY", title: "t", artist: "", hook: "", about: "", hashtags: [], credits: [], source: "manual", createdAt: 0 };
+  assert.ok(Release.safeParse({ ...page, links: [{ label: "Spotify", url: "https://open.spotify.com/x" }] }).success);
+  for (const url of ["javascript:alert(1)", "data:text/html,hi"])
+    assert.ok(!Release.safeParse({ ...page, links: [{ label: "x", url }] }).success, url);
 });
