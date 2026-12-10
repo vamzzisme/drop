@@ -93,7 +93,7 @@ export default async function Home() {
           <p className="mb-3 text-muted">
             Watches{" "}
             <a className={link} href={`https://www.youtube.com/channel/${CHANNEL_ID}`} target="_blank" rel="noreferrer">this YouTube channel</a>.
-            A timer asks Drop to check it every 15 minutes. Each upload it hasn&apos;t seen gets AI copy, its own release page and a Discord post.
+            A timer (Upstash QStash) asks Drop to check it every 15 minutes. Each upload it hasn&apos;t seen gets AI copy, its own release page and a Discord post.
             Every video is posted once, however often the bot checks.
           </p>
           <p className="mb-6 text-sm text-muted">

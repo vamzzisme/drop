@@ -29,7 +29,8 @@ Only `GEMINI_API_KEY` is needed locally. Without Upstash, data lives in memory u
 
 1. Import the repo on Vercel. Add Upstash Redis from the Vercel Marketplace (it sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`; the `UPSTASH_REDIS_REST_*` names work too).
 2. Set `GEMINI_API_KEY`, `DISCORD_WEBHOOK_URL`, `CHECK_SECRET` and optionally `YT_CHANNEL_ID` (defaults to T-Series).
-3. In the GitHub repo, add secrets `APP_URL` (your Vercel URL) and `CHECK_SECRET` (same value). The workflow in `.github/workflows/check.yml` then calls `/api/check` every 15 minutes. GitHub runs schedules on a best-effort basis and can delay or skip them, so the home page shows when the timer last checked.
+3. Create an Upstash QStash schedule that POSTs to `<your Vercel URL>/api/check-now` every 15 minutes (cron `2,17,32,47 * * * *`). That route needs no secret: a run is harmless (one at a time, only unseen videos get posted) and rate-limited, and signed QStash calls show as the timer on the home page.
+4. Optional backup: add GitHub secrets `APP_URL` and `CHECK_SECRET` (same value as on Vercel). `.github/workflows/check.yml` then also calls `/api/check`, best-effort, as GitHub delays or skips schedules on quiet repos.
 
 The first bot run only records the videos already in the feed, so it doesn't post 15 old uploads at once. The **Check for new uploads now** button runs the same check on demand (once per 2 minutes for everyone); a video that was already posted is never posted again.
 
@@ -42,7 +43,7 @@ The first bot run only records the videos already in the feed, so it doesn't pos
 | Checks | Zod, same schema | Gemini ignores `maxLength`, so limits are checked on our side |
 | Storage | Upstash Redis | release pages, "already posted" IDs, rate limits |
 | New uploads | `youtube.com/feeds/videos.xml?channel_id=…` | public, no API key, no quota |
-| Schedule | GitHub Actions cron | Vercel's free plan only runs cron jobs once a day |
+| Schedule | Upstash QStash, every 15 min (GitHub Actions as backup) | Vercel's free plan runs cron once a day, and GitHub's schedule ran once in 6 hours in testing; a Redis lock keeps two triggers from posting twice |
 | Posting | Discord webhook | no bot account or OAuth |
 
 The public routes are rate-limited (10 generations per IP per hour; check-now once per 2 minutes) so the open link can't use up the free AI quota.
