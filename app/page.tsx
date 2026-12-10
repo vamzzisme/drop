@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { CHANNEL_ID } from "@/lib/bot";
-import { minutesSinceChecks, recentBotReleases } from "@/lib/store";
+import { getChannel, minutesSinceChecks, recentBotReleases } from "@/lib/store";
 import { thumb } from "@/lib/youtube";
+import ChannelPicker from "./channel-picker";
 import CheckButton from "./check-button";
 import IdeaMachine from "./idea-machine";
 import ReleaseForm from "./release-form";
@@ -10,7 +10,7 @@ import ReleaseForm from "./release-form";
 const STEPS = [
   { id: "idea", name: "Idea machine", short: "Ideas", what: "Before the video is out. Describe the song or film and AI writes 5 YouTube titles, a description, hashtags and a hook to paste into YouTube." },
   { id: "page", name: "Release page", short: "Page", what: "Video already on YouTube? Paste its link. AI writes the copy and you get one shareable page with the player, credits and streaming links." },
-  { id: "bot", name: "Release bot", short: "Bot", what: "Watches a YouTube channel. When a new video goes up, it writes the copy, makes the page and posts it to Discord on its own." },
+  { id: "bot", name: "Release bot", short: "Bot", what: "Watches the music label you pick on YouTube. When a new video goes up, it writes the copy, makes the page and posts it to Discord on its own." },
 ];
 
 const link = "text-paper underline decoration-line underline-offset-4 hover:decoration-paper";
@@ -30,7 +30,7 @@ function Heading({ n, id, children }: { n: number; id: string; children: React.R
 
 export default async function Home() {
   await connection(); // the bot list changes between requests
-  const [recent, last] = await Promise.all([recentBotReleases(), minutesSinceChecks()]);
+  const [recent, last, channel] = await Promise.all([recentBotReleases(), minutesSinceChecks(), getChannel()]);
 
   return (
     <>
@@ -96,8 +96,7 @@ export default async function Home() {
         <section>
           <Heading n={3} id="bot">Release bot</Heading>
           <p className="mb-3 text-muted">
-            Watches{" "}
-            <a className={link} href={`https://www.youtube.com/channel/${CHANNEL_ID}`} target="_blank" rel="noreferrer">this YouTube channel</a>.
+            Watches <ChannelPicker current={channel} /> on YouTube. Pick a label and the bot switches to it.
             A timer (Upstash QStash) asks Drop to check it every 15 minutes. Each upload it hasn&apos;t seen gets AI copy, its own release page and a Discord post.
             Every video is posted once, however often the bot checks.
           </p>

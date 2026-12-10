@@ -4,7 +4,7 @@ A small tool for an AI film and music studio: from idea to release post.
 
 1. **Idea machine.** Type a song or film topic. Gemini writes 5 YouTube titles, a description, hashtags and a one-line hook. Every answer is checked before you see it: valid JSON, titles within YouTube's 100-character limit, a description within its 5,000-character limit, and 3–15 one-word hashtags. A bad answer is sent back once with the errors, then reported.
 2. **Release page.** Paste a YouTube link and get a page at `/r/<videoId>`. Drop looks up the video's title and channel and Gemini writes the copy, or it uses the copy from step 1 if you made it there first. The page has a cover, player, credits, streaming links, and a share preview that looks right when pasted into Discord or X.
-3. **Release bot.** Every 15 minutes it reads a YouTube channel's public feed. Each new upload gets AI copy (credits pulled from the real description, never invented), its own release page, and a Discord post linking to it. Each video is posted once.
+3. **Release bot.** Every 15 minutes it reads the public YouTube feed of the music label picked in the dropdown on the home page (T-Series, Sony Music India, Zee Music Company, Saregama, Aditya Music or Speed Records). A newly picked label's current uploads are recorded, not posted, so switching never floods Discord. Each new upload gets AI copy (credits pulled from the real description, never invented), its own release page, and a Discord post linking to it. Each video is posted once.
 
 **Live: https://drop-hazel-kappa.vercel.app** · Demo video: _add link_
 
@@ -28,7 +28,7 @@ Only `GEMINI_API_KEY` is needed locally. Without Upstash, data lives in memory u
 ## Deploy
 
 1. Import the repo on Vercel. Add Upstash Redis from the Vercel Marketplace (it sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`; the `UPSTASH_REDIS_REST_*` names work too).
-2. Set `GEMINI_API_KEY`, `DISCORD_WEBHOOK_URL`, `CHECK_SECRET` and optionally `YT_CHANNEL_ID` (defaults to T-Series).
+2. Set `GEMINI_API_KEY`, `DISCORD_WEBHOOK_URL`, `CHECK_SECRET` and optionally `YT_CHANNEL_ID`, the channel used until someone picks one on the page (defaults to T-Series).
 3. Create an Upstash QStash schedule that POSTs to `<your Vercel URL>/api/check-now` every 15 minutes (cron `2,17,32,47 * * * *`). That route needs no secret: a run is harmless (one at a time, only unseen videos get posted) and rate-limited, and signed QStash calls show as the timer on the home page.
 4. Optional backup: add GitHub secrets `APP_URL` and `CHECK_SECRET` (same value as on Vercel). `.github/workflows/check.yml` then also calls `/api/check`, best-effort, as GitHub delays or skips schedules on quiet repos.
 
@@ -55,10 +55,11 @@ app/page.tsx               home: Idea machine + bot status
 app/idea-machine.tsx       step 1: topic form and results
 app/release-form.tsx       step 2: the release page form (standalone, or under step 1's copy)
 app/r/[id]/page.tsx        release page + share metadata
-app/api/generate|release|check|check-now/route.ts
+app/api/generate|release|check|check-now|channel/route.ts
 lib/ai.ts                  Gemini call, check, retry once
 lib/schema.ts              Zod schemas (also sent to Gemini as JSON Schema)
 lib/bot.ts                 feed → copy → page → Discord
+lib/channels.ts            the labels the bot can watch
 lib/store.ts               Redis, or memory for local dev
 lib/youtube.ts             feed reader
 ```

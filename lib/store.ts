@@ -88,3 +88,14 @@ export async function unlock(key: string) {
   if (redis) return void (await redis.del(`lock:${key}`));
   mem.hits.delete(`lock:${key}`);
 }
+
+/** The channel the bot watches, picked on the home page. Falls back to YT_CHANNEL_ID, then T-Series. */
+export async function getChannel(): Promise<string> {
+  const id = redis ? await redis.get<string>("bot:channel") : (mem.kv.get("bot:channel") as string | undefined);
+  return id || process.env.YT_CHANNEL_ID || "UCq-Fj5jknLsUf-MWSy4_brA";
+}
+
+export async function setChannel(id: string) {
+  if (redis) return void (await redis.set("bot:channel", id));
+  mem.kv.set("bot:channel", id);
+}

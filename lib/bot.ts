@@ -1,14 +1,14 @@
 import { generateCopy } from "./ai";
 import type { Release } from "./schema";
-import { lock, markPosted, postedIds, saveRelease, setLastCheck, unlock } from "./store";
+import { getChannel, lock, markPosted, postedIds, saveRelease, setLastCheck, unlock } from "./store";
 import { fetchFeed, thumb, type FeedVideo } from "./youtube";
 
-export const CHANNEL_ID = process.env.YT_CHANNEL_ID || "UCq-Fj5jknLsUf-MWSy4_brA"; // T-Series
 const PER_RUN = 3; // the rest wait for the next run, so one busy hour can't time the function out
 
 /**
  * Finds uploads the bot hasn't handled, writes copy + a release page for each, posts it to Discord.
- * The first run ever only records what's already in the feed, so it doesn't spam 15 old videos.
+ * A channel seen for the first time (first run, or just picked on the home page) only has its feed
+ * recorded, so switching channels doesn't spam 15 old videos.
  * A video is posted once: every trigger runs this same code, one run at a time (the lock), so two
  * schedulers or a button press landing together can't both post the same new video.
  */
@@ -23,10 +23,12 @@ export async function runCheck(origin: string, by: "timer" | "button") {
 }
 
 async function check(origin: string, by: "timer" | "button") {
-  const feed = await fetchFeed(CHANNEL_ID);
+  const feed = await fetchFeed(await getChannel());
   await setLastCheck(by);
   const posted = await postedIds();
-  if (posted.size === 0) {
+  // ponytail: "new channel" = none of its 15 newest uploads seen before; a channel that uploads 15+ between
+  // checks is treated as new too and skipped rather than flooded. Keep a per-channel seeded set if that matters.
+  if (!feed.some((v) => posted.has(v.videoId))) {
     await markPosted(...feed.map((v) => v.videoId));
     return { busy: false, seeded: feed.length, posted: [] as string[], discord: Boolean(process.env.DISCORD_WEBHOOK_URL) };
   }
