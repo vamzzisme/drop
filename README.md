@@ -10,7 +10,7 @@ A small tool for an AI film and music studio: from idea to release post.
 
 ## How it flows
 
-Four ways in (green), every way out (red), including each failure. Click to zoom; edit it by opening [`docs/flow.excalidraw`](docs/flow.excalidraw) on [excalidraw.com](https://excalidraw.com).
+Four ways in (green), every way out (red), including each failure. Click to zoom;
 
 [![Drop flow diagram](docs/flow.svg)](docs/flow.png)
 
