@@ -74,3 +74,17 @@ export async function allow(key: string, limit: number, windowSec: number): Prom
   if (!h || h.until < now) return mem.hits.set(key, { n: 1, until: now + windowSec * 1000 }), true;
   return ++h.n <= limit;
 }
+
+/** Takes `key` for up to `sec` seconds; false if someone else holds it. */
+export async function lock(key: string, sec: number): Promise<boolean> {
+  if (redis) return (await redis.set(`lock:${key}`, 1, { nx: true, ex: sec })) === "OK";
+  const now = Date.now();
+  if ((mem.hits.get(`lock:${key}`)?.until ?? 0) > now) return false;
+  mem.hits.set(`lock:${key}`, { n: 1, until: now + sec * 1000 });
+  return true;
+}
+
+export async function unlock(key: string) {
+  if (redis) return void (await redis.del(`lock:${key}`));
+  mem.hits.delete(`lock:${key}`);
+}

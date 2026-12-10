@@ -1,6 +1,6 @@
 import { generateCopy } from "./ai";
 import type { Release } from "./schema";
-import { markPosted, postedIds, saveRelease, setLastCheck } from "./store";
+import { lock, markPosted, postedIds, saveRelease, setLastCheck, unlock } from "./store";
 import { fetchFeed, thumb, type FeedVideo } from "./youtube";
 
 export const CHANNEL_ID = process.env.YT_CHANNEL_ID || "UCq-Fj5jknLsUf-MWSy4_brA"; // T-Series
@@ -9,15 +9,26 @@ const PER_RUN = 3; // the rest wait for the next run, so one busy hour can't tim
 /**
  * Finds uploads the bot hasn't handled, writes copy + a release page for each, posts it to Discord.
  * The first run ever only records what's already in the feed, so it doesn't spam 15 old videos.
- * A video is posted once: the timer and the "check now" button run this same code.
+ * A video is posted once: every trigger runs this same code, one run at a time (the lock), so two
+ * schedulers or a button press landing together can't both post the same new video.
  */
 export async function runCheck(origin: string, by: "timer" | "button") {
+  const discord = Boolean(process.env.DISCORD_WEBHOOK_URL);
+  if (!(await lock("bot", 90))) return { busy: true, seeded: 0, posted: [] as string[], discord }; // 90s > maxDuration 60
+  try {
+    return await check(origin, by);
+  } finally {
+    await unlock("bot");
+  }
+}
+
+async function check(origin: string, by: "timer" | "button") {
   const feed = await fetchFeed(CHANNEL_ID);
   await setLastCheck(by);
   const posted = await postedIds();
   if (posted.size === 0) {
     await markPosted(...feed.map((v) => v.videoId));
-    return { seeded: feed.length, posted: [] as string[], discord: Boolean(process.env.DISCORD_WEBHOOK_URL) };
+    return { busy: false, seeded: feed.length, posted: [] as string[], discord: Boolean(process.env.DISCORD_WEBHOOK_URL) };
   }
 
   const fresh = feed.filter((v) => !posted.has(v.videoId)).reverse().slice(0, PER_RUN); // oldest first
@@ -29,7 +40,7 @@ export async function runCheck(origin: string, by: "timer" | "button") {
     await markPosted(v.videoId); // only after the post went out, so a failure retries next run
     done.push(v.videoId);
   }
-  return { seeded: 0, posted: done, discord: Boolean(process.env.DISCORD_WEBHOOK_URL) };
+  return { busy: false, seeded: 0, posted: done, discord: Boolean(process.env.DISCORD_WEBHOOK_URL) };
 }
 
 async function buildRelease(v: FeedVideo): Promise<Release> {

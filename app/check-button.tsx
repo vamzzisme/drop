@@ -15,7 +15,8 @@ export default function CheckButton() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? `Failed (${res.status})`);
       const n = data.posted?.length ?? 0;
-      setMsg(data.seeded ? `First check: recorded the ${data.seeded} latest uploads as already out. New ones get posted from now on.`
+      setMsg(data.busy ? "Another check is running right now. Refresh in a minute to see what it found."
+        : data.seeded ? `First check: recorded the ${data.seeded} latest uploads as already out. New ones get posted from now on.`
         : !n ? "No new uploads since the last check. Videos already posted are never posted again."
         : !data.discord ? `Made ${n} new page${n > 1 ? "s" : ""} below. Discord skipped: no DISCORD_WEBHOOK_URL set.`
         : `Posted ${n} new upload${n > 1 ? "s" : ""} to Discord. The new page${n > 1 ? "s are" : " is"} below.`);
