@@ -1,4 +1,5 @@
 import { Redis } from "@upstash/redis";
+import { CHANNELS } from "./channels";
 import type { Release } from "./schema";
 
 // Upstash Redis when its env vars are set (Vercel); an in-memory stand-in otherwise (local dev).
@@ -90,12 +91,15 @@ export async function unlock(key: string) {
 }
 
 /** The channel the bot watches, picked on the home page. Falls back to YT_CHANNEL_ID, then T-Series. */
-export async function getChannel(): Promise<string> {
-  const id = redis ? await redis.get<string>("bot:channel") : (mem.kv.get("bot:channel") as string | undefined);
-  return id || process.env.YT_CHANNEL_ID || "UCq-Fj5jknLsUf-MWSy4_brA";
+export type Channel = { id: string; name: string };
+export async function getChannel(): Promise<Channel> {
+  // An object since custom channels were added; older picks were stored as a bare ID.
+  const v = redis ? await redis.get<Channel | string>("bot:channel") : (mem.kv.get("bot:channel") as Channel | undefined);
+  const id = (typeof v === "string" ? v : v?.id) || process.env.YT_CHANNEL_ID || CHANNELS[0].id;
+  return { id, name: (typeof v === "object" && v?.name) || CHANNELS.find((c) => c.id === id)?.name || "YouTube channel" };
 }
 
-export async function setChannel(id: string) {
-  if (redis) return void (await redis.set("bot:channel", id));
-  mem.kv.set("bot:channel", id);
+export async function setChannel(c: Channel) {
+  if (redis) return void (await redis.set("bot:channel", c));
+  mem.kv.set("bot:channel", c);
 }

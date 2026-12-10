@@ -23,7 +23,7 @@ export async function runCheck(origin: string, by: "timer" | "button") {
 }
 
 async function check(origin: string, by: "timer" | "button") {
-  const feed = await fetchFeed(await getChannel());
+  const feed = await fetchFeed((await getChannel()).id);
   await setLastCheck(by);
   const posted = await postedIds();
   // ponytail: "new channel" = none of its 15 newest uploads seen before; a channel that uploads 15+ between

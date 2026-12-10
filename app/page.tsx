@@ -91,7 +91,7 @@ export default async function Home() {
         <section>
           <Heading n={3} id="bot">Release bot</Heading>
           <p className="mb-3 text-muted">
-            Watches <ChannelPicker current={channel} /> on YouTube. Pick a label and the bot switches to it.
+            Watches <ChannelPicker current={channel} /> on YouTube. Pick a label, or choose &ldquo;Other channel…&rdquo; and paste any channel, and the bot switches to it.
             A timer (Upstash QStash) asks Drop to check it every 15 minutes. Each upload it hasn&apos;t seen gets AI copy, its own release page and a Discord post.
             Every video is posted once, however often the bot checks.
           </p>
