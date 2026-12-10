@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CHANNELS } from "@/lib/channels";
-import { post } from "./release-form";
 
 /** Inline dropdown inside the bot's sentence: the selected channel is the one the bot watches. */
 export default function ChannelPicker({ current }: { current: string }) {
@@ -15,7 +14,8 @@ export default function ChannelPicker({ current }: { current: string }) {
     const prev = id;
     setId(next); setNote("Saving…");
     try {
-      await post("/api/channel", { id: next });
+      const res = await fetch("/api/channel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: next }) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `Request failed (${res.status})`);
       setNote("✓ saved");
       router.refresh();
     } catch (err) { setId(prev); setNote((err as Error).message); }

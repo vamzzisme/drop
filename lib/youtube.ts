@@ -26,13 +26,3 @@ export async function fetchFeed(channelId: string): Promise<FeedVideo[]> {
 }
 
 export const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-
-/** Title and channel of any public video, from YouTube's keyless oEmbed endpoint. Null if it isn't found. */
-export async function videoInfo(id: string): Promise<{ title: string; channel: string } | null> {
-  const res = await fetch(`https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=${id}`, {
-    signal: AbortSignal.timeout(8_000),
-  });
-  if (!res.ok) return null;
-  const d = await res.json();
-  return { title: String(d.title ?? ""), channel: String(d.author_name ?? "") };
-}
