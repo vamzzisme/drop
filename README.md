@@ -6,7 +6,7 @@ A small tool for an AI film and music studio: from idea to release post.
 2. **Release page.** Once step 1 has written the copy, one click turns it plus the video's YouTube link into a page at `/r/<videoId>`: cover, player, credits, streaming links, and a share preview that looks right when pasted into Discord or X.
 3. **Release bot.** Every 15 minutes it reads the public YouTube feed of the music label picked in the dropdown on the home page (T-Series, Sony Music India, Zee Music Company, Saregama, Aditya Music or Speed Records), or any channel pasted under "Other channel…" as a link, @handle or channel ID. A newly picked channel's current uploads are recorded, not posted, so switching never floods Discord. Each new upload gets AI copy (credits pulled from the real description, never invented), its own release page, and a Discord post linking to it. Each video is posted once.
 
-**Live: https://drop-hazel-kappa.vercel.app** · [Demo video](https://drive.google.com/file/d/1YaLwiOM7koaDREjPxI6JmYnU9HGDXeIa/view?usp=sharing)
+**Live: https://drop-hazel-kappa.vercel.app** · [Demo video](https://drive.google.com/file/d/1YaLwiOM7koaDREjPxI6JmYnU9HGDXeIa/view?usp=sharing) · [Discord channel the bot posts to](https://discord.gg/ttPtEfj9KZ)
 
 ## How it flows
 
