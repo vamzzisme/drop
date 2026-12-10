@@ -5,15 +5,15 @@ import { minutesSinceChecks, recentBotReleases } from "@/lib/store";
 import { thumb } from "@/lib/youtube";
 import CheckButton from "./check-button";
 import IdeaMachine from "./idea-machine";
+import ReleaseForm from "./release-form";
 
 const STEPS = [
-  { id: "idea", name: "Idea machine", short: "Ideas", what: "Type what the song or film is about. AI writes 5 YouTube titles, a description, hashtags and a one-line hook, ready to copy." },
-  { id: "page", name: "Release page", short: "Page", what: "Add the YouTube link and publish. You get one shareable page with the video, credits and streaming links, and a proper preview card when it's shared." },
+  { id: "idea", name: "Idea machine", short: "Ideas", what: "Before the video is out. Describe the song or film and AI writes 5 YouTube titles, a description, hashtags and a hook to paste into YouTube." },
+  { id: "page", name: "Release page", short: "Page", what: "Video already on YouTube? Paste its link. AI writes the copy and you get one shareable page with the player, credits and streaming links." },
   { id: "bot", name: "Release bot", short: "Bot", what: "Watches a YouTube channel. When a new video goes up, it writes the copy, makes the page and posts it to Discord on its own." },
 ];
 
 const link = "text-paper underline decoration-line underline-offset-4 hover:decoration-paper";
-const button = "inline-block rounded-full border border-line px-4 py-2 text-sm hover:border-paper";
 
 function ago(min: number | null) {
   if (min === null) return "no check recorded yet";
@@ -66,7 +66,10 @@ export default async function Home() {
 
         <section className="mb-24">
           <Heading n={1} id="idea">Idea machine</Heading>
-          <p className="mb-3 text-muted">Describe the song or film, plus anything true the copy should use (artist, mood, credits). Gemini writes the copy.</p>
+          <p className="mb-3 text-muted">
+            For when the video isn&apos;t out yet. Describe the song or film, plus anything true the copy should use (artist, mood, credits),
+            and Gemini writes the YouTube title, description and hashtags. When the video is up, the form under your copy turns it into a release page.
+          </p>
           <p className="mb-6 text-sm text-muted">
             Before you see it, Drop checks the answer: each title fits YouTube&apos;s 100-character limit, the description fits its 5,000-character limit,
             and there are 3 to 15 hashtags, each one word starting with #. If the AI breaks a rule, Drop sends it back once with the errors. If it fails again,
@@ -78,14 +81,16 @@ export default async function Home() {
         <section className="mb-24">
           <Heading n={2} id="page">Release page</Heading>
           <p className="mb-6 text-muted">
-            After step 1, a <span className="text-paper">Make it a release page</span> form appears under your copy. Paste the YouTube link, check the artist,
-            credits and streaming links, and press Publish. You get a page at <code className="text-paper">/r/&lt;video id&gt;</code> with the player, credits
-            and links, and a preview card when the link is pasted into Discord, X or WhatsApp.
+            Video already on YouTube? Paste its link. Drop looks up the title and channel, Gemini writes the copy, and you get a page at{" "}
+            <code className="text-paper">/r/&lt;video id&gt;</code> with the player, credits and streaming links, plus a preview card when the link
+            is shared on Discord, X or WhatsApp. Everything below the link is optional.
           </p>
-          <div className="flex flex-wrap gap-3">
-            <a href="#idea" className={button}>↑ Start with step 1</a>
-            {recent[0] && <Link href={`/r/${recent[0].id}`} className={button}>See an example page →</Link>}
-          </div>
+          <ReleaseForm />
+          {recent[0] && (
+            <p className="mt-4 text-sm text-muted">
+              <Link href={`/r/${recent[0].id}`} className={link}>See an example page →</Link>
+            </p>
+          )}
         </section>
 
         <section>
